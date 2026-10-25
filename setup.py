@@ -13,7 +13,7 @@ setup(
     description="Quantum-Inspired Convolutional Neural Network for Cross-Dataset Deepfake Detection",
     long_description=long_description,
     long_description_content_type="text/markdown",
-    url="https://github.com/A-Harisha/QICNN-Quantum-MoE",
+    url="https://github.com/A-Harisha/QICNN_MOE",
     packages=find_packages(where="src"),
     package_dir={"": "src"},
     python_requires=">=3.9",

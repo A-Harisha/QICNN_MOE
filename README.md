@@ -189,8 +189,8 @@ stays within [0.0084, 0.0535] with no decline.*
 ## Installation
 
 ```bash
-git clone https://github.com/A-Harisha/QICNN-Quantum-MoE.git
-cd QICNN-Quantum-MoE
+git clone https://github.com/A-Harisha/QICNN_MOE.git
+cd QICNN_MOE
 python -m venv .venv
 source .venv/bin/activate            # Windows: .venv\Scripts\activate
 pip install -r requirements.txt
