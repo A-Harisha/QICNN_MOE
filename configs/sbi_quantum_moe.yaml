@@ -1,0 +1,82 @@
+# Cross-dataset generalisation run, arm: quantum MoE on the self-blended trunk.
+#
+# quantum experts (8 qubits x 3 layers x 4 experts, PennyLane default.qubit).
+#
+# Trains the branch on top of a FROZEN checkpoints/sbi_baseline backbone, which
+# is the same protocol as configs/*_tuned.yaml -- only the trunk underneath and
+# the training data differ. Keeping the protocol identical is what makes the
+# quantum-vs-classical comparison a controlled one; the two arms of this pair
+# differ in exactly one field, model.variant.
+
+model:
+  variant: "quantum_spatial_frequency"
+  backbone: "resnet18_detail"
+  pretrained: false
+  num_classes: 2
+  image_size: 224
+  dropout: 0.3
+
+quantum:
+  n_qubits: 8
+  n_layers: 3
+  n_experts: 4
+  subspace_dim: 8
+  patch_grid: 2
+  device: "default.qubit"
+  initial_gate: 0.05
+
+training:
+  device: "cuda"
+  require_cuda: true
+  checkpoint_prefix: "sbi_qicnn_4expert"
+  batch_size: 64
+  epochs: 15
+  learning_rate: 1e-5
+  backbone_learning_rate: 0.0
+  quantum_projection_learning_rate: 1e-4
+  circuit_learning_rate: 3e-4
+  gate_learning_rate: 1e-4
+  weight_decay: 1e-5
+  label_smoothing: 0.1
+  warmup_epochs: 3
+  quantum_warmup_epochs: 3
+  freeze_backbone: true
+  freeze_head: true
+  validate_before_training: true
+  unfreeze_final_classifier_on_improvement: false
+  early_stopping_patience: 5
+  early_stopping_min_delta: 2e-4
+  mixed_precision: false
+  gradient_clip: 1.0
+  auxiliary_loss_weights:
+    router_balance: 0.02
+    subspace_diversity: 0.01
+
+data:
+  seed: 42
+  train_split: 0.7
+  val_split: 0.15
+  test_split: 0.15
+  num_workers: 8
+  pin_memory: true
+  augmentation: true
+  balance_methods: true
+  method_weights:
+    self_blend:ffpp_c23_aligned: 4.0
+  train_samples_per_epoch: 24000
+  self_blend:
+    enabled: true
+    datasets:
+      - "data/ffpp_c23_aligned"
+  datasets:
+    - name: "FaceForensics++"
+      path: "data/ffpp_c23_aligned"
+      manifest: "manifest.csv"
+
+evaluation:
+  threshold: 0.5
+
+paths:
+  checkpoint_dir: "checkpoints/sbi_quantum_moe"
+  log_dir: "logs/sbi_quantum_moe"
+  results_dir: "results/sbi_quantum_moe"

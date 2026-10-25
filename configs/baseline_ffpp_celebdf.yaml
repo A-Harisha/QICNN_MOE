@@ -1,0 +1,49 @@
+model:
+  variant: "classical"
+  backbone: "resnet18_detail"
+  pretrained: false
+  num_classes: 2
+  image_size: 224
+  dropout: 0.3
+
+training:
+  device: "cuda"
+  require_cuda: true
+  checkpoint_prefix: "baseline_ffpp_celebdf"
+  batch_size: 32
+  epochs: 30
+  learning_rate: 5e-5
+  backbone_learning_rate: 5e-6
+  weight_decay: 1e-5
+  label_smoothing: 0.0
+  warmup_epochs: 2
+  early_stopping_patience: 6
+  early_stopping_min_delta: 2e-4
+  mixed_precision: true
+  gradient_clip: 1.0
+
+data:
+  seed: 42
+  train_split: 0.7
+  val_split: 0.15
+  test_split: 0.15
+  num_workers: 8
+  pin_memory: true
+  augmentation: true
+  balance_datasets: true
+  train_samples_per_epoch: 80000
+  datasets:
+    - name: "FaceForensics++"
+      path: "data/ffpp_c23_aligned"
+      manifest: "manifest.csv"
+    - name: "Celeb-DF-v3"
+      path: "data/celebdf_v3_aligned"
+      manifest: "manifest.csv"
+
+evaluation:
+  threshold: 0.5
+
+paths:
+  checkpoint_dir: "checkpoints/baseline_ffpp_celebdf"
+  log_dir: "logs/baseline_ffpp_celebdf"
+  results_dir: "results/baseline_ffpp_celebdf"

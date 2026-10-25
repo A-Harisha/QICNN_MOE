@@ -1,0 +1,42 @@
+model:
+  num_classes: 2
+  image_size: 64
+  cnn_channels: [8, 16]
+  dropout: 0.1
+
+quantum:
+  n_qubits: 4
+  n_layers: 1
+  encoding: "angle"
+  device: "default.qubit"
+
+training:
+  batch_size: 8
+  epochs: 1
+  learning_rate: 1e-3
+  weight_decay: 1e-5
+  label_smoothing: 0.0
+  warmup_epochs: 0
+  early_stopping_patience: 5
+  mixed_precision: false
+  gradient_clip: 1.0
+
+data:
+  train_split: 0.7
+  val_split: 0.15
+  test_split: 0.15
+  num_workers: 0
+  pin_memory: false
+  augmentation: true
+  datasets:
+    - name: "smoke"
+      path: "data/_smoke"
+
+evaluation:
+  metrics: ["accuracy", "auc_roc", "f1", "precision", "recall"]
+  threshold: 0.5
+
+paths:
+  checkpoint_dir: "checkpoints/_smoke"
+  log_dir: "logs"
+  results_dir: "results"

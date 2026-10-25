@@ -1,0 +1,69 @@
+model:
+  variant: "quantum_spatial_frequency"
+  backbone: "resnet18_detail"
+  pretrained: false
+  num_classes: 2
+  image_size: 224
+  dropout: 0.3
+
+quantum:
+  n_qubits: 8
+  n_layers: 3
+  n_experts: 4
+  subspace_dim: 8
+  patch_grid: 2
+  device: "default.qubit"
+  initial_gate: 0.05
+
+training:
+  device: "cuda"
+  require_cuda: true
+  checkpoint_prefix: "qicnn_4expert_ffpp_celebdf"
+  batch_size: 64
+  epochs: 20
+  learning_rate: 1e-5
+  backbone_learning_rate: 0.0
+  quantum_projection_learning_rate: 1e-4
+  circuit_learning_rate: 3e-4
+  gate_learning_rate: 1e-4
+  weight_decay: 1e-5
+  label_smoothing: 0.0
+  warmup_epochs: 3
+  quantum_warmup_epochs: 3
+  freeze_backbone: true
+  freeze_head: true
+  validate_before_training: true
+  unfreeze_final_classifier_on_improvement: false
+  early_stopping_patience: 8
+  early_stopping_min_delta: 2e-4
+  mixed_precision: false
+  gradient_clip: 1.0
+  auxiliary_loss_weights:
+    router_balance: 0.02
+    subspace_diversity: 0.01
+
+data:
+  seed: 42
+  train_split: 0.7
+  val_split: 0.15
+  test_split: 0.15
+  num_workers: 8
+  pin_memory: true
+  augmentation: true
+  balance_datasets: true
+  train_samples_per_epoch: 80000
+  datasets:
+    - name: "FaceForensics++"
+      path: "data/ffpp_c23_aligned"
+      manifest: "manifest.csv"
+    - name: "Celeb-DF-v3"
+      path: "data/celebdf_v3_aligned"
+      manifest: "manifest.csv"
+
+evaluation:
+  threshold: 0.5
+
+paths:
+  checkpoint_dir: "checkpoints/spatial_frequency_ffpp_celebdf"
+  log_dir: "logs/spatial_frequency_ffpp_celebdf"
+  results_dir: "results/spatial_frequency_ffpp_celebdf"

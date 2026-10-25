@@ -1,0 +1,42 @@
+# Python
+__pycache__/
+*.py[cod]
+*.egg-info/
+dist/
+build/
+.eggs/
+.pytest_cache/
+.coverage
+htmlcov/
+
+# Environments
+.env
+.venv
+venv/
+
+# Data (large datasets). Anchored to the root so src/data/ stays tracked.
+/data/
+
+# Checkpoints, logs and run outputs
+checkpoints/
+logs/
+results/
+*.pt
+*.pth
+
+# Jupyter
+.ipynb_checkpoints/
+
+# IDE
+.vscode/
+.idea/
+
+# Scratch and exported material that does not belong in the code release
+tmp*/
+*.zip
+*.rar
+chat*.json
+
+# OS
+.DS_Store
+Thumbs.db

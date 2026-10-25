@@ -1,0 +1,61 @@
+model:
+  variant: "quantum_spatial_frequency"
+  backbone: "resnet18_detail"
+  pretrained: false
+  num_classes: 2
+  image_size: 224
+  dropout: 0.3
+
+quantum:
+  n_qubits: 8
+  n_layers: 3
+  n_experts: 8
+  subspace_dim: 12
+  patch_grid: 2
+  device: "default.qubit"
+  initial_gate: 0.1
+
+training:
+  device: "cuda"
+  require_cuda: true
+  checkpoint_prefix: "qicnn_8expert_fp32"
+  batch_size: 256
+  epochs: 20
+  learning_rate: 2e-5
+  backbone_learning_rate: 0.0
+  quantum_projection_learning_rate: 3e-4
+  circuit_learning_rate: 3e-3
+  gate_learning_rate: 5e-4
+  weight_decay: 1e-5
+  label_smoothing: 0.0
+  warmup_epochs: 2
+  quantum_warmup_epochs: 2
+  freeze_backbone: true
+  freeze_head: true
+  unfreeze_final_classifier_on_improvement: true
+  classifier_unfreeze_auc: 0.9642
+  early_stopping_patience: 6
+  early_stopping_min_delta: 1e-4
+  mixed_precision: false
+  gradient_clip: 1.0
+  auxiliary_loss_weights:
+    router_balance: 0.02
+    subspace_diversity: 0.01
+
+data:
+  seed: 42
+  feature_cache: "data/cache_resnet18_detail"
+  num_workers: 0
+  pin_memory: true
+  datasets:
+    - name: "FaceForensics++"
+      path: "data/ffpp_c23_aligned"
+      manifest: "manifest.csv"
+
+evaluation:
+  threshold: 0.5
+
+paths:
+  checkpoint_dir: "checkpoints/spatial_frequency_8expert_fp32"
+  log_dir: "logs/spatial_frequency_8expert_fp32"
+  results_dir: "results/spatial_frequency_8expert_fp32"

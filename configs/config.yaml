@@ -1,0 +1,49 @@
+model:
+  num_classes: 2
+  image_size: 224
+  cnn_channels: [32, 64, 128, 256]
+  stem_stride: 1
+  stage_strides: [1, 2, 2]
+  dropout: 0.4
+
+quantum:
+  n_qubits: 8
+  n_layers: 3
+  encoding: "angle"   # "amplitude" or "angle"
+  device: "default.qubit"
+  reupload: true
+
+training:
+  batch_size: 32
+  epochs: 50
+  learning_rate: 1e-4
+  weight_decay: 1e-5
+  label_smoothing: 0.0
+  scheduler: "cosine"
+  warmup_epochs: 5
+  early_stopping_patience: 10
+  mixed_precision: true
+  gradient_clip: 1.0
+
+data:
+  seed: 42
+  train_split: 0.7
+  val_split: 0.15
+  test_split: 0.15
+  num_workers: 4
+  pin_memory: true
+  augmentation: true
+  datasets:
+    - name: "FaceForensics++"
+      path: "data/ffpp_c23_aligned"
+      manifest: "manifest.csv"
+
+evaluation:
+  metrics: ["accuracy", "auc_roc", "f1", "precision", "recall"]
+  threshold: 0.5
+
+paths:
+  data_root: "data/"
+  checkpoint_dir: "checkpoints/"
+  log_dir: "logs/"
+  results_dir: "results/"

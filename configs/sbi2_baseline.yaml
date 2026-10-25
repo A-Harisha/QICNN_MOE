@@ -1,0 +1,87 @@
+# Cross-dataset generalisation, run 2: self-blends drawn from BOTH corpora.
+#
+# Run 1 (configs/sbi_baseline.yaml) synthesised pseudo-fakes from FF++ real
+# frames only. Result: +0.0498 video AUROC on FF++-unseen, but -0.1088 on
+# Celeb-DF-v2 -- both far outside their confidence intervals. The working
+# hypothesis is that FF++-only self-blends carry FF++ capture statistics, so the
+# network learned an FF++-specific blending signature that transfers to other
+# FF++ manipulations and actively misleads on a different corpus.
+#
+# This run changes exactly one thing: the self-blend source pool. Everything
+# else -- architecture, seed, LR schedule, label smoothing, weight decay,
+# samples/epoch, epochs -- is identical to run 1, so run1 vs run2 isolates the
+# blend source.
+#
+# Corpus balancing is explicit rather than incidental. FF++ has 13,999 training
+# reals against Celeb-DF's 2,420 (5.8:1), so pooling both under one method label
+# would leave FF++ blends at ~85% of the pseudo-fakes and barely change run 1.
+# The tags below give each corpus a quarter of the fake mass:
+#     4 FF++ fake methods  @ 1.0 = 4.0
+#     self_blend:ffpp      @ 2.0 = 2.0   (25% of fakes)
+#     self_blend:celebdf   @ 2.0 = 2.0   (25% of fakes)
+#   -> real FF++ fakes 50%, self-blends 50%, split evenly across corpora.
+#
+# READ THIS BEFORE COMPARING TO THE PRE-SBI BASELINE ON PROTOCOL B:
+# this run sees Celeb-DF *real* frames (train split only; Celeb-DF's official
+# test videos are excluded by the split assignment). The FF++-only baseline did
+# not. So run2-vs-baseline on Protocol B is CONFOUNDED by domain exposure -- any
+# Celeb-DF gain is partly just having seen Celeb-DF imagery. The clean,
+# unconfounded comparison for the hypothesis is run2 vs run1, which differ only
+# in the blend pool. No Celeb-DF *fakes* are used for training in either run.
+
+model:
+  variant: "classical"
+  backbone: "resnet18_detail"
+  pretrained: true
+  num_classes: 2
+  image_size: 224
+  dropout: 0.3
+
+training:
+  device: "cuda"
+  require_cuda: true
+  checkpoint_prefix: "sbi2_baseline"
+  batch_size: 32
+  epochs: 20
+  learning_rate: 1e-4
+  backbone_learning_rate: 1e-5
+  weight_decay: 1e-4
+  label_smoothing: 0.1
+  warmup_epochs: 3
+  early_stopping_patience: 5
+  early_stopping_min_delta: 2e-4
+  mixed_precision: true
+  gradient_clip: 1.0
+
+data:
+  seed: 42
+  train_split: 0.7
+  val_split: 0.15
+  test_split: 0.15
+  num_workers: 8
+  pin_memory: true
+  augmentation: true
+  balance_methods: true
+  method_weights:
+    self_blend:ffpp_c23_aligned: 2.0
+    self_blend:celebdf_v3_aligned: 2.0
+  train_samples_per_epoch: 40000
+  self_blend:
+    enabled: true
+    datasets:
+      - "data/ffpp_c23_aligned"
+      - "data/celebdf_v3_aligned"
+  # Only FF++ supplies real manipulations. Celeb-DF contributes real frames as a
+  # self-blend source, so Celeb-DF fakes stay entirely held out for Protocol B.
+  datasets:
+    - name: "FaceForensics++"
+      path: "data/ffpp_c23_aligned"
+      manifest: "manifest.csv"
+
+evaluation:
+  threshold: 0.5
+
+paths:
+  checkpoint_dir: "checkpoints/sbi2_baseline"
+  log_dir: "logs/sbi2_baseline"
+  results_dir: "results/sbi2_baseline"

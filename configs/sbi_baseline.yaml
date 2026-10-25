@@ -1,0 +1,72 @@
+# Cross-dataset generalisation run, arm 1 of 3: the classical trunk.
+#
+# This is where the generalisation gain has to come from. The MoE arms train on
+# a FROZEN copy of whatever backbone this run produces, so any transfer benefit
+# must be learned here or it cannot appear downstream at all.
+#
+# Three changes versus configs/baseline.yaml:
+#   1. self_blend -- pseudo-fakes built from real faces alone, so the network is
+#      pushed onto generator-agnostic blending-boundary cues instead of the four
+#      FF++ generator fingerprints.
+#   2. balance_methods + method_weights -- equalise every (class, generator)
+#      cell, then hand self-blends half the fake mass. Without this the four
+#      FF++ methods outvote the pseudo-fakes 4:1.
+#   3. label_smoothing 0.1 and weight_decay 1e-4 -- the in-domain/cross-domain
+#      gap (0.98 vs 0.84) is an overfitting signature; both are cheap brakes.
+#
+# Validation stays on real FF++ manipulations. Selecting on self-blends would
+# optimise for the proxy task rather than the deployed one.
+
+model:
+  variant: "classical"
+  backbone: "resnet18_detail"
+  pretrained: true
+  num_classes: 2
+  image_size: 224
+  dropout: 0.3
+
+training:
+  device: "cuda"
+  require_cuda: true
+  checkpoint_prefix: "sbi_baseline"
+  batch_size: 32
+  epochs: 20
+  learning_rate: 1e-4
+  backbone_learning_rate: 1e-5
+  weight_decay: 1e-4
+  label_smoothing: 0.1
+  warmup_epochs: 3
+  early_stopping_patience: 5
+  early_stopping_min_delta: 2e-4
+  mixed_precision: true
+  gradient_clip: 1.0
+
+data:
+  seed: 42
+  train_split: 0.7
+  val_split: 0.15
+  test_split: 0.15
+  num_workers: 8
+  pin_memory: true
+  augmentation: true
+  balance_methods: true
+  method_weights:
+    # 4 FF++ fake methods at weight 1 against self_blend at 4 => 50/50 fake mass.
+    self_blend:ffpp_c23_aligned: 4.0
+  train_samples_per_epoch: 40000
+  self_blend:
+    enabled: true
+    datasets:
+      - "data/ffpp_c23_aligned"
+  datasets:
+    - name: "FaceForensics++"
+      path: "data/ffpp_c23_aligned"
+      manifest: "manifest.csv"
+
+evaluation:
+  threshold: 0.5
+
+paths:
+  checkpoint_dir: "checkpoints/sbi_baseline"
+  log_dir: "logs/sbi_baseline"
+  results_dir: "results/sbi_baseline"

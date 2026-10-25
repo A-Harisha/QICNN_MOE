@@ -1,0 +1,51 @@
+model:
+  variant: "quantum"
+  backbone: "resnet18_detail"
+  pretrained: true
+  num_classes: 2
+  image_size: 224
+  dropout: 0.3
+
+quantum:
+  n_qubits: 8
+  n_layers: 3
+  encoding: "angle"
+  device: "default.qubit"
+  reupload: true
+
+training:
+  device: "cuda"
+  require_cuda: true
+  checkpoint_prefix: "qicnn"
+  batch_size: 32
+  epochs: 50
+  learning_rate: 1e-4
+  backbone_learning_rate: 1e-5
+  quantum_learning_rate: 1e-3
+  weight_decay: 1e-5
+  label_smoothing: 0.0
+  warmup_epochs: 3
+  early_stopping_patience: 8
+  mixed_precision: true
+  gradient_clip: 1.0
+
+data:
+  seed: 42
+  train_split: 0.7
+  val_split: 0.15
+  test_split: 0.15
+  num_workers: 8
+  pin_memory: true
+  augmentation: true
+  datasets:
+    - name: "FaceForensics++"
+      path: "data/ffpp_c23_aligned"
+      manifest: "manifest.csv"
+
+evaluation:
+  threshold: 0.5
+
+paths:
+  checkpoint_dir: "checkpoints/quantum"
+  log_dir: "logs/quantum"
+  results_dir: "results/quantum"

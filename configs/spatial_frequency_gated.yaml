@@ -1,0 +1,79 @@
+# Run A - diagnostic-driven quantum branch tuning.
+#
+# The tuned run left the quantum branch effectively inert: gates held at
+# 0.05-0.10, circuit gradients ~25x below the projection's, and router entropy
+# pinned at 0.9999 (maximum) because the router_balance penalty forced uniform
+# expert usage. Three changes address those symptoms directly:
+#
+#   router_balance 0.02 -> 0.0   let the four experts specialise
+#   initial_gate   0.05 -> 0.30  start the branch contributing instead of off
+#   circuit_lr     3e-4 -> 1e-3  give the circuit parameters usable gradient
+#
+# Backbone and head stay frozen, so this remains a controlled head comparison
+# against checkpoints/spatial_frequency_4expert_tuned.
+# Selected on the FF++ validation split; Celeb-DF-v2 is scored once at the end.
+
+model:
+  variant: "quantum_spatial_frequency"
+  backbone: "resnet18_detail"
+  pretrained: false
+  num_classes: 2
+  image_size: 224
+  dropout: 0.3
+
+quantum:
+  n_qubits: 8
+  n_layers: 3
+  n_experts: 4
+  subspace_dim: 8
+  patch_grid: 2
+  device: "default.qubit"
+  initial_gate: 0.30
+
+training:
+  device: "cuda"
+  require_cuda: true
+  checkpoint_prefix: "qicnn_4expert_gated"
+  batch_size: 64
+  epochs: 20
+  learning_rate: 1e-5
+  backbone_learning_rate: 0.0
+  quantum_projection_learning_rate: 1e-4
+  circuit_learning_rate: 1e-3
+  gate_learning_rate: 1e-4
+  weight_decay: 1e-5
+  label_smoothing: 0.0
+  warmup_epochs: 3
+  quantum_warmup_epochs: 3
+  freeze_backbone: true
+  freeze_head: true
+  validate_before_training: true
+  unfreeze_final_classifier_on_improvement: false
+  early_stopping_patience: 8
+  early_stopping_min_delta: 2e-4
+  mixed_precision: false
+  gradient_clip: 1.0
+  auxiliary_loss_weights:
+    router_balance: 0.0
+    subspace_diversity: 0.01
+
+data:
+  seed: 42
+  train_split: 0.7
+  val_split: 0.15
+  test_split: 0.15
+  num_workers: 8
+  pin_memory: true
+  augmentation: true
+  datasets:
+    - name: "FaceForensics++"
+      path: "data/ffpp_c23_aligned"
+      manifest: "manifest.csv"
+
+evaluation:
+  threshold: 0.5
+
+paths:
+  checkpoint_dir: "checkpoints/spatial_frequency_gated"
+  log_dir: "logs/spatial_frequency_gated"
+  results_dir: "results/spatial_frequency_gated"

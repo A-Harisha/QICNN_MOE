@@ -1,0 +1,100 @@
+# Seed 44 EXTENSION run -- pre-registered escape hatch, manuscript Sec. VI.
+#
+# Generated from classical_moe_ffpp_celebdf_e2e_seed44.yaml by raising the budget
+# only: epochs 12 -> 20, early_stopping_patience 6 -> 8, and new output paths.
+# The seed, architecture, optimiser, learning rates, batch and accumulation,
+# augmentation and dataset composition are untouched.
+#
+# WHY THIS RUN EXISTS. Under the 12/6 rule both seed-44 arms peaked on the final
+# epoch and were still improving when the budget ran out:
+#
+#     quantum    ep10 0.9660  ep11 0.9666  ep12 0.9678  <- peak at the cap
+#     classical  ep10 0.9662  ep11 0.9672  ep12 0.9678  <- peak at the cap
+#
+# The seed configs pre-registered exactly this case: a seed whose best epoch
+# lands at the cap with fewer than three non-improving epochs behind it is rerun
+# at epochs 20 / patience 8 in BOTH arms, never one, and the extension reported.
+# 20/8 is the budget the reported seed-42 pair ran under, so the extended seed
+# is measured against the original protocol rather than a third one.
+#
+# The truncated 12-epoch run is NOT overwritten. It keeps its own checkpoints,
+# logs and results directories under *_seed44, so both budgets remain on disk
+# and the extension can be reported honestly rather than silently replacing it.
+#
+# Pooling caveat to carry into the paper: seeds 43 and 45 ran under 12/6 and
+# seeds 42 and 44 under 20/8. The within-seed paired delta is unaffected -- both
+# arms of any seed always share a budget -- but the absolute AUCs are not
+# directly comparable across budgets, and that must be stated.
+
+model:
+  variant: "classical_moe"
+  backbone: "resnet18_detail"
+  pretrained: false
+  num_classes: 2
+  image_size: 224
+  dropout: 0.3
+
+quantum:
+  n_qubits: 8
+  n_layers: 3
+  n_experts: 4
+  subspace_dim: 8
+  patch_grid: 2
+  device: "default.qubit"
+  initial_gate: 0.05
+
+training:
+  device: "cuda"
+  require_cuda: true
+  checkpoint_prefix: "classical_moe_4expert_ffpp_celebdf_e2e_seed44_ext"
+  # Matches the quantum arm: micro-batch 16 to fit backward through the trunk,
+  # four accumulation steps to restore the effective batch of 64.
+  batch_size: 16
+  gradient_accumulation_steps: 4
+  epochs: 20
+  learning_rate: 1e-5
+  backbone_learning_rate: 1e-6
+  quantum_projection_learning_rate: 1e-4
+  circuit_learning_rate: 3e-4
+  gate_learning_rate: 1e-4
+  weight_decay: 1e-5
+  label_smoothing: 0.0
+  warmup_epochs: 3
+  quantum_warmup_epochs: 3
+  freeze_backbone: false
+  freeze_head: false
+  validate_before_training: true
+  unfreeze_final_classifier_on_improvement: false
+  early_stopping_patience: 8
+  early_stopping_min_delta: 2e-4
+  mixed_precision: false
+  gradient_clip: 1.0
+  auxiliary_loss_weights:
+    router_balance: 0.02
+    subspace_diversity: 0.01
+
+data:
+  seed: 44
+  train_split: 0.7
+  val_split: 0.15
+  test_split: 0.15
+  num_workers: 8
+  pin_memory: true
+  augmentation: true
+  balance_datasets: true
+  train_samples_per_epoch: 80000
+  datasets:
+    - name: "FaceForensics++"
+      path: "data/ffpp_c23_aligned"
+      manifest: "manifest.csv"
+    - name: "Celeb-DF-v3"
+      path: "data/celebdf_v3_aligned"
+      manifest: "manifest.csv"
+
+evaluation:
+  threshold: 0.5
+
+paths:
+  checkpoint_dir: "checkpoints/classical_moe_ffpp_celebdf_e2e_seed44_ext"
+  log_dir: "logs/classical_moe_ffpp_celebdf_e2e_seed44_ext"
+  results_dir: "results/classical_moe_ffpp_celebdf_e2e_seed44_ext"
